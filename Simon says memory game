@@ -1,0 +1,124 @@
+// Simon Says / Memory Game
+// Buttons: 2, 3, 4, 5
+// LEDs:    8, 9, 10, 11
+
+const int buttons[4] = {2, 3, 4, 5};
+const int leds[4] = {8, 9, 10, 11};
+
+int sequence[100];
+int level = 1;
+
+void setup() {
+  Serial.begin(9600);
+
+  for (int i = 0; i < 4; i++) {
+    pinMode(leds[i], OUTPUT);
+    pinMode(buttons[i], INPUT_PULLUP);
+  }
+
+  randomSeed(analogRead(A0));
+
+  sequence[0] = random(0, 4);
+
+  startAnimation();
+}
+
+void loop() {
+  showSequence();
+
+  if (playerTurn()) {
+    level++;
+
+    if (level > 100) {
+      level = 100;
+    }
+
+    sequence[level - 1] = random(0, 4);
+
+    delay(700);
+  } else {
+    gameOver();
+
+    level = 1;
+    sequence[0] = random(0, 4);
+
+    delay(1000);
+  }
+}
+
+void showSequence() {
+  delay(800);
+
+  for (int i = 0; i < level; i++) {
+    int ledIndex = sequence[i];
+
+    digitalWrite(leds[ledIndex], HIGH);
+    delay(500);
+
+    digitalWrite(leds[ledIndex], LOW);
+    delay(250);
+  }
+}
+
+bool playerTurn() {
+  for (int i = 0; i < level; i++) {
+    int pressedButton = waitForButton();
+
+    flashLed(pressedButton, 200);
+
+    if (pressedButton != sequence[i]) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+int waitForButton() {
+  while (true) {
+    for (int i = 0; i < 4; i++) {
+      if (digitalRead(buttons[i]) == LOW) {
+        delay(50); // debounce
+
+        while (digitalRead(buttons[i]) == LOW) {
+          // ootab kuni nupp lahti lastakse
+        }
+
+        delay(50);
+        return i;
+      }
+    }
+  }
+}
+
+void flashLed(int ledIndex, int timeMs) {
+  digitalWrite(leds[ledIndex], HIGH);
+  delay(timeMs);
+  digitalWrite(leds[ledIndex], LOW);
+}
+
+void gameOver() {
+  for (int j = 0; j < 3; j++) {
+    for (int i = 0; i < 4; i++) {
+      digitalWrite(leds[i], HIGH);
+    }
+
+    delay(250);
+
+    for (int i = 0; i < 4; i++) {
+      digitalWrite(leds[i], LOW);
+    }
+
+    delay(250);
+  }
+}
+
+void startAnimation() {
+  for (int i = 0; i < 4; i++) {
+    digitalWrite(leds[i], HIGH);
+    delay(150);
+    digitalWrite(leds[i], LOW);
+  }
+
+  delay(500);
+}
